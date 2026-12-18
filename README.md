@@ -15,7 +15,7 @@ KineT-rex follows a clean open-core split so every user-facing terminal surface,
 ### Included in this repository (Apache-2.0 License)
 
 - **`tools/kinetrex/kt_*.py` (14 UI & Shell Modules):**
-  - `kt_chat.py` — Interactive full-screen & inline streaming terminal chat client (`/kv`, `/ram clean`, `/rewind`, `/compact`, `/code`, `/image`, `/search`, slash autocomplete, thinking-budget toggles)
+  - `kt_chat.py` — Interactive full-screen & inline streaming terminal chat client (`/kv`, `/ram clean`, `/rewind`, `/compact`, `/copy`, `Alt+W` web search, `Alt+T` thinking, `Alt+V` / `@file.png` images, slash autocomplete)
   - `kt_screen.py` & `kt_vt.py` — Virtual terminal screen model, pinned composer/status regions, and scrollback/resize renderer
   - `kt_ui.py` & `kt_console.py` — ANSI theme/glyph engine and Windows console input/mouse handling
   - `kt_md.py`, `kt_code.py`, `kt_smooth.py` — Streaming Markdown renderer, multi-language syntax highlighter, and frame-paced token smoother
