@@ -10,7 +10,7 @@
 
 ## Open-Core Architecture
 
-KineT-rex follows a clean open-core split so every user-facing terminal surface, chat interaction, configuration parser, RAM cleaner, web-search adapter, and installer manifest can be independently audited, while the proprietary native inference runtime and planner ship as standalone compiled Windows binaries:
+KineT-rex follows a clean open-core split so every user-facing terminal surface, chat interaction, configuration parser, RAM cleaner, and web-search adapter can be independently audited, while the proprietary native inference runtime and planner ship as standalone compiled Windows binaries:
 
 ### Included in this repository (Apache-2.0 License)
 
@@ -24,7 +24,7 @@ KineT-rex follows a clean open-core split so every user-facing terminal surface,
   - `kt_ram.py` — Safe idle-app memory inspection and working-set trimming
   - `kt_job.py`, `kt_config.py`, `kt_reload.py` — Windows Job Object lifecycle cleanup, `config.toml` schema validation, and dev live-reload watcher
 - **`tools/kinetrex/tests/`:** Standalone `pytest` suite covering chat layout, Markdown/code lexing, VT100 screen rendering, session state, search parsing, config validation, and the real Windows ConPTY (`conpty.py`) test harness.
-- **`packaging/`:** Inno Setup installer manifests (`kinetrex-cpu.iss`, `kinetrex-cuda.iss`), application icon (`kinetrex.ico`), third-party open-source attributions (`THIRD_PARTY_NOTICES.md`), and the binary distribution EULA (`LICENSE-BINARY.txt`).
+- **`packaging/`:** Third-party open-source attributions (`THIRD_PARTY_NOTICES.md`) and the binary distribution EULA (`LICENSE-BINARY.txt`).
 
 ### Distributed as Precompiled Binaries (Releases)
 
@@ -42,5 +42,5 @@ python -X utf8 -m pytest tools/kinetrex/tests
 
 ## Licensing
 
-- Source code in this repository (`tools/kinetrex/` and `packaging/*.iss`) is licensed under the **Apache License 2.0** — see [LICENSE](./LICENSE).
+- Source code in this repository (`tools/kinetrex/`) is licensed under the **Apache License 2.0** — see [LICENSE](./LICENSE).
 - Precompiled KineT-rex Windows installers and native engine binaries are governed by [packaging/LICENSE-BINARY.txt](./packaging/LICENSE-BINARY.txt) and [packaging/THIRD_PARTY_NOTICES.md](./packaging/THIRD_PARTY_NOTICES.md).
