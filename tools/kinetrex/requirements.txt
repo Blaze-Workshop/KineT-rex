@@ -1,0 +1,6 @@
+# Runtime dependencies for KineT-rex terminal UI & shell modules (Python 3.11+)
+#   python -m pip install -r tools/kinetrex/requirements.txt
+psutil>=5.9      # RAM inspection and safe idle-app memory trimming (/ram clean)
+pillow>=10       # Image loading and resizing in chat (/image, @file.png)
+# To run the standalone UI and ConPTY test suite:
+#   python -m pip install -r tools/kinetrex/tests/requirements.txt

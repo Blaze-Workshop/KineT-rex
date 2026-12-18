@@ -1,0 +1,626 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+
+<!--[if IE 6]><html class="ie6" xmlns="http://www.w3.org/1999/xhtml"><![endif]-->
+<!--[if IE 7]><html class="lt-ie8 lt-ie9" xmlns="http://www.w3.org/1999/xhtml"><![endif]-->
+<!--[if IE 8]><html class="lt-ie9" xmlns="http://www.w3.org/1999/xhtml"><![endif]-->
+<!--[if gt IE 8]><!--><html xmlns="http://www.w3.org/1999/xhtml"><!--<![endif]-->
+<head>
+  <meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=1" />
+  <meta name="referrer" content="origin" />
+  <meta name="HandheldFriendly" content="true" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>llama.cpp flash attention quantized kv cache at DuckDuckGo</title>
+  <link title="DuckDuckGo (HTML)" type="application/opensearchdescription+xml" rel="search" href="//duckduckgo.com/opensearch_html_v2.xml" />
+  <link href="//duckduckgo.com/favicon.ico" rel="shortcut icon" />
+  <link rel="icon" href="//duckduckgo.com/favicon.ico" type="image/x-icon" />
+  <link id="icon60" rel="apple-touch-icon" href="//duckduckgo.com/assets/icons/meta/DDG-iOS-icon_60x60.png?v=2"/>
+  <link id="icon76" rel="apple-touch-icon" sizes="76x76" href="//duckduckgo.com/assets/icons/meta/DDG-iOS-icon_76x76.png?v=2"/>
+  <link id="icon120" rel="apple-touch-icon" sizes="120x120" href="//duckduckgo.com/assets/icons/meta/DDG-iOS-icon_120x120.png?v=2"/>
+  <link id="icon152" rel="apple-touch-icon" sizes="152x152" href="//duckduckgo.com/assets/icons/meta/DDG-iOS-icon_152x152.png?v=2"/>
+  <link rel="image_src" href="//duckduckgo.com/assets/icons/meta/DDG-icon_256x256.png">
+  <link rel="stylesheet" media="handheld, all" href="//duckduckgo.com/dist/h.12e359033b8c1146e5f7.css" type="text/css"/>
+</head>
+
+<body class="body--html">
+  <a name="top" id="top"></a>
+
+  <form action="/html/" method="post">
+    <input type="text" name="state_hidden" id="state_hidden" />
+  </form>
+
+  <div>
+    <div class="site-wrapper-border"></div>
+
+    <div id="header" class="header cw header--html">
+      <a title="DuckDuckGo" href="/html/" class="header__logo-wrap"></a>
+
+      <form name="x" class="header__form" action="/html/" method="post">
+        <div class="search search--header">
+          <input name="q" autocomplete="off" class="search__input" id="search_form_input_homepage" type="text" value="llama.cpp flash attention quantized kv cache" />
+          <input name="b" id="search_button_homepage" class="search__button search__button--html" value="" title="Search" alt="Search" type="submit" />
+        </div>
+
+        
+        
+        
+        
+
+        <div class="frm__select">
+          <select name="kl">
+            
+              <option value="" >All Regions</option>
+            
+              <option value="ar-es" >Argentina</option>
+            
+              <option value="au-en" >Australia</option>
+            
+              <option value="at-de" >Austria</option>
+            
+              <option value="be-fr" >Belgium (fr)</option>
+            
+              <option value="be-nl" >Belgium (nl)</option>
+            
+              <option value="br-pt" >Brazil</option>
+            
+              <option value="bg-bg" >Bulgaria</option>
+            
+              <option value="ca-en" >Canada (en)</option>
+            
+              <option value="ca-fr" >Canada (fr)</option>
+            
+              <option value="ct-ca" >Catalonia</option>
+            
+              <option value="cl-es" >Chile</option>
+            
+              <option value="cn-zh" >China</option>
+            
+              <option value="co-es" >Colombia</option>
+            
+              <option value="hr-hr" >Croatia</option>
+            
+              <option value="cz-cs" >Czech Republic</option>
+            
+              <option value="dk-da" >Denmark</option>
+            
+              <option value="ee-et" >Estonia</option>
+            
+              <option value="fi-fi" >Finland</option>
+            
+              <option value="fr-fr" >France</option>
+            
+              <option value="de-de" >Germany</option>
+            
+              <option value="gr-el" >Greece</option>
+            
+              <option value="hk-tzh" >Hong Kong</option>
+            
+              <option value="hu-hu" >Hungary</option>
+            
+              <option value="is-is" >Iceland</option>
+            
+              <option value="in-en" >India (en)</option>
+            
+              <option value="id-en" >Indonesia (en)</option>
+            
+              <option value="ie-en" >Ireland</option>
+            
+              <option value="il-en" >Israel (en)</option>
+            
+              <option value="it-it" >Italy</option>
+            
+              <option value="jp-jp" >Japan</option>
+            
+              <option value="kr-kr" >Korea</option>
+            
+              <option value="lv-lv" >Latvia</option>
+            
+              <option value="lt-lt" >Lithuania</option>
+            
+              <option value="my-en" >Malaysia (en)</option>
+            
+              <option value="mx-es" >Mexico</option>
+            
+              <option value="nl-nl" >Netherlands</option>
+            
+              <option value="nz-en" >New Zealand</option>
+            
+              <option value="no-no" >Norway</option>
+            
+              <option value="pk-en" >Pakistan (en)</option>
+            
+              <option value="pe-es" >Peru</option>
+            
+              <option value="ph-en" >Philippines (en)</option>
+            
+              <option value="pl-pl" >Poland</option>
+            
+              <option value="pt-pt" >Portugal</option>
+            
+              <option value="ro-ro" >Romania</option>
+            
+              <option value="ru-ru" >Russia</option>
+            
+              <option value="xa-ar" >Saudi Arabia</option>
+            
+              <option value="sg-en" >Singapore</option>
+            
+              <option value="sk-sk" >Slovakia</option>
+            
+              <option value="sl-sl" >Slovenia</option>
+            
+              <option value="za-en" >South Africa</option>
+            
+              <option value="es-ca" >Spain (ca)</option>
+            
+              <option value="es-es" >Spain (es)</option>
+            
+              <option value="se-sv" >Sweden</option>
+            
+              <option value="ch-de" >Switzerland (de)</option>
+            
+              <option value="ch-fr" >Switzerland (fr)</option>
+            
+              <option value="tw-tzh" >Taiwan</option>
+            
+              <option value="th-en" >Thailand (en)</option>
+            
+              <option value="tr-tr" >Turkey</option>
+            
+              <option value="us-en" >US (English)</option>
+            
+              <option value="us-es" >US (Spanish)</option>
+            
+              <option value="ua-uk" >Ukraine</option>
+            
+              <option value="uk-en" >United Kingdom</option>
+            
+              <option value="vn-en" >Vietnam (en)</option>
+            
+          </select>
+        </div>
+
+        <div class="frm__select frm__select--last">
+          <select class="" name="df">
+            
+              <option value="" selected>Any Time</option>
+            
+              <option value="d" >Past Day</option>
+            
+              <option value="w" >Past Week</option>
+            
+              <option value="m" >Past Month</option>
+            
+              <option value="y" >Past Year</option>
+            
+          </select>
+        </div>
+      </form>
+    </div>
+
+    
+
+    
+      <!-- Web results are present -->
+      <div>
+        <div class="serp__results">
+          <div id="links" class="results">
+            
+
+            
+              
+                <div class="result results_links results_links_deep web-result ">
+                  <div class="links_main links_deep result__body"> <!-- This is the visible part -->
+                    
+                      <h2 class="result__title">
+                        <a rel="nofollow" class="result__a" href="https://hussain-nazary.github.io/kv-cache-quantization.html">KV Cache Quantization: What It Is and Why It Matters (2026 Guide)</a>
+                      </h2>
+
+                    
+
+                    
+                      <div class="result__extras">
+                        <div class="result__extras__url">
+                          <span class="result__icon">
+                            <a rel="nofollow" href="https://hussain-nazary.github.io/kv-cache-quantization.html">
+                              <img class="result__icon__img" width="16" height="16" alt="" src="//external-content.duckduckgo.com/ip3/hussain-nazary.github.io.ico" name="i15" />
+                            </a>
+                          </span>
+                          <a class="result__url" href="https://hussain-nazary.github.io/kv-cache-quantization.html">
+                            hussain-nazary.github.io/kv-cache-quantization.html
+                          </a>
+                          
+                        </div>
+                      </div>
+                    
+
+                    
+                      
+                        <a class="result__snippet" href="https://hussain-nazary.github.io/kv-cache-quantization.html"><b>KV</b> <b>cache</b> quantization explained: how the <b>attention</b> <b>cache</b> eats memory on long contexts, when Q8/Q4 <b>KV</b> <b>cache</b> is safe, and how to enable it in <b>llama.cpp</b> and Ollama.</a>
+                      
+                    
+
+                    <div class="clear"></div>
+                  </div>
+                </div>
+              
+            
+              
+                <div class="result results_links results_links_deep web-result ">
+                  <div class="links_main links_deep result__body"> <!-- This is the visible part -->
+                    
+                      <h2 class="result__title">
+                        <a rel="nofollow" class="result__a" href="https://openclawdc.com/blog/kv-cache-quantization-q8-vs-q4-vram/">llama.cpp KV Cache Quantization: q8_0 vs q4_0 vs f16 (2026)</a>
+                      </h2>
+
+                    
+
+                    
+                      <div class="result__extras">
+                        <div class="result__extras__url">
+                          <span class="result__icon">
+                            <a rel="nofollow" href="https://openclawdc.com/blog/kv-cache-quantization-q8-vs-q4-vram/">
+                              <img class="result__icon__img" width="16" height="16" alt="" src="//external-content.duckduckgo.com/ip3/openclawdc.com.ico" name="i15" />
+                            </a>
+                          </span>
+                          <a class="result__url" href="https://openclawdc.com/blog/kv-cache-quantization-q8-vs-q4-vram/">
+                            openclawdc.com/blog/kv-cache-quantization-q8-vs-q4-vram/
+                          </a>
+                          
+                        </div>
+                      </div>
+                    
+
+                    
+                      
+                        <a class="result__snippet" href="https://openclawdc.com/blog/kv-cache-quantization-q8-vs-q4-vram/"><b>llama.cpp</b> and Ollama <b>KV</b> <b>cache</b> quantization: what q8_0 vs q4_0 vs f16 cost in VRAM, quality, and speed. --<b>cache</b>-type-k/-v flags, OLLAMA_KV_CACHE_TYPE, the <b>flash-attention</b> panic, and the silent f16 fallback.</a>
+                      
+                    
+
+                    <div class="clear"></div>
+                  </div>
+                </div>
+              
+            
+              
+                <div class="result results_links results_links_deep web-result ">
+                  <div class="links_main links_deep result__body"> <!-- This is the visible part -->
+                    
+                      <h2 class="result__title">
+                        <a rel="nofollow" class="result__a" href="https://deepwiki.com/ggml-org/llama.cpp/3.6-memory-management-and-kv-cache">Memory Management and KV Cache | ggml-org/llama.cpp | DeepWiki</a>
+                      </h2>
+
+                    
+
+                    
+                      <div class="result__extras">
+                        <div class="result__extras__url">
+                          <span class="result__icon">
+                            <a rel="nofollow" href="https://deepwiki.com/ggml-org/llama.cpp/3.6-memory-management-and-kv-cache">
+                              <img class="result__icon__img" width="16" height="16" alt="" src="//external-content.duckduckgo.com/ip3/deepwiki.com.ico" name="i15" />
+                            </a>
+                          </span>
+                          <a class="result__url" href="https://deepwiki.com/ggml-org/llama.cpp/3.6-memory-management-and-kv-cache">
+                            deepwiki.com/ggml-org/llama.cpp/3.6-memory-management-and-kv-cache
+                          </a>
+                          
+                        </div>
+                      </div>
+                    
+
+                    
+                      
+                        <a class="result__snippet" href="https://deepwiki.com/ggml-org/llama.cpp/3.6-memory-management-and-kv-cache">This page explains the memory management system in `<b>llama.cpp</b>`, focusing on key-value (<b>KV</b>) <b>cache</b> mechanisms, recurrent and hybrid memory models, Independent Sliding Window <b>Attention</b> (ISWA), DeepSeek V</a>
+                      
+                    
+
+                    <div class="clear"></div>
+                  </div>
+                </div>
+              
+            
+              
+                <div class="result results_links results_links_deep web-result ">
+                  <div class="links_main links_deep result__body"> <!-- This is the visible part -->
+                    
+                      <h2 class="result__title">
+                        <a rel="nofollow" class="result__a" href="https://deepwiki.com/ggml-org/llama.cpp/8.2-flash-attention-and-optimizations">Flash Attention and Optimizations | ggml-org/llama.cpp | DeepWiki</a>
+                      </h2>
+
+                    
+
+                    
+                      <div class="result__extras">
+                        <div class="result__extras__url">
+                          <span class="result__icon">
+                            <a rel="nofollow" href="https://deepwiki.com/ggml-org/llama.cpp/8.2-flash-attention-and-optimizations">
+                              <img class="result__icon__img" width="16" height="16" alt="" src="//external-content.duckduckgo.com/ip3/deepwiki.com.ico" name="i15" />
+                            </a>
+                          </span>
+                          <a class="result__url" href="https://deepwiki.com/ggml-org/llama.cpp/8.2-flash-attention-and-optimizations">
+                            deepwiki.com/ggml-org/llama.cpp/8.2-flash-attention-and-optimizations
+                          </a>
+                          
+                        </div>
+                      </div>
+                    
+
+                    
+                      
+                        <a class="result__snippet" href="https://deepwiki.com/ggml-org/llama.cpp/8.2-flash-attention-and-optimizations"><b>Flash</b> <b>Attention</b> Architecture Overview <b>Flash</b> <b>Attention</b> is implemented as the GGML operator GGML_OP_FLASH_ATTN_EXT in <b>llama.cpp</b>. The inference engine dispatches this operator via the GGML backend system to optimized implementations depending on platform and kernel specialization.</a>
+                      
+                    
+
+                    <div class="clear"></div>
+                  </div>
+                </div>
+              
+            
+              
+                <div class="result results_links results_links_deep web-result ">
+                  <div class="links_main links_deep result__body"> <!-- This is the visible part -->
+                    
+                      <h2 class="result__title">
+                        <a rel="nofollow" class="result__a" href="https://sotaaz.com/post/llamacpp-kv-cache-quantization-bench-en">llama.cpp KV Cache Quantization, Measured on One A100 — q8_0 Is Free at ...</a>
+                      </h2>
+
+                    
+
+                    
+                      <div class="result__extras">
+                        <div class="result__extras__url">
+                          <span class="result__icon">
+                            <a rel="nofollow" href="https://sotaaz.com/post/llamacpp-kv-cache-quantization-bench-en">
+                              <img class="result__icon__img" width="16" height="16" alt="" src="//external-content.duckduckgo.com/ip3/sotaaz.com.ico" name="i15" />
+                            </a>
+                          </span>
+                          <a class="result__url" href="https://sotaaz.com/post/llamacpp-kv-cache-quantization-bench-en">
+                            sotaaz.com/post/llamacpp-kv-cache-quantization-bench-en
+                          </a>
+                          
+                        </div>
+                      </div>
+                    
+
+                    
+                      
+                        <a class="result__snippet" href="https://sotaaz.com/post/llamacpp-kv-cache-quantization-bench-en">They typed <b>llama.cpp</b> <b>kv</b> <b>cache</b> quantization, <b>llama.cpp</b> ctk ctv, <b>cache</b>-type-k. They want the thing that ships in mainline <b>llama.cpp</b> today: -ctk q8_0 -ctv q8_0, or q4_0, behind -fa on. That post is about a fork that upstream never merged, so it is the wrong answer to the right question. This is the right answer, measured.</a>
+                      
+                    
+
+                    <div class="clear"></div>
+                  </div>
+                </div>
+              
+            
+              
+                <div class="result results_links results_links_deep web-result ">
+                  <div class="links_main links_deep result__body"> <!-- This is the visible part -->
+                    
+                      <h2 class="result__title">
+                        <a rel="nofollow" class="result__a" href="https://sotaaz.com/post/llamacpp-kv-cache-quantization-guide-en">llama.cpp KV Cache Quantization: Which -ctk and -ctv to Use, Measured ...</a>
+                      </h2>
+
+                    
+
+                    
+                      <div class="result__extras">
+                        <div class="result__extras__url">
+                          <span class="result__icon">
+                            <a rel="nofollow" href="https://sotaaz.com/post/llamacpp-kv-cache-quantization-guide-en">
+                              <img class="result__icon__img" width="16" height="16" alt="" src="//external-content.duckduckgo.com/ip3/sotaaz.com.ico" name="i15" />
+                            </a>
+                          </span>
+                          <a class="result__url" href="https://sotaaz.com/post/llamacpp-kv-cache-quantization-guide-en">
+                            sotaaz.com/post/llamacpp-kv-cache-quantization-guide-en
+                          </a>
+                          
+                        </div>
+                      </div>
+                    
+
+                    
+                      
+                        <a class="result__snippet" href="https://sotaaz.com/post/llamacpp-kv-cache-quantization-guide-en">Keep -fa on: <b>quantized</b> V <b>caches</b> need <b>flash</b> <b>attention</b> in <b>llama.cpp</b>. llama-bench also accepts comma-separated lists, but -ctk f16,q8_0,q4_0 -ctv f16,q8_0,q4_0 runs all nine <b>K/V</b> combinations, six of them the mixed pairs this page advises against.</a>
+                      
+                    
+
+                    <div class="clear"></div>
+                  </div>
+                </div>
+              
+            
+              
+                <div class="result results_links results_links_deep web-result ">
+                  <div class="links_main links_deep result__body"> <!-- This is the visible part -->
+                    
+                      <h2 class="result__title">
+                        <a rel="nofollow" class="result__a" href="https://aliteq.com/kv-cache-quantization-explained">KV Cache Quantization: Fix Out of Memory at Long Context · Aliteq</a>
+                      </h2>
+
+                    
+
+                    
+                      <div class="result__extras">
+                        <div class="result__extras__url">
+                          <span class="result__icon">
+                            <a rel="nofollow" href="https://aliteq.com/kv-cache-quantization-explained">
+                              <img class="result__icon__img" width="16" height="16" alt="" src="//external-content.duckduckgo.com/ip3/aliteq.com.ico" name="i15" />
+                            </a>
+                          </span>
+                          <a class="result__url" href="https://aliteq.com/kv-cache-quantization-explained">
+                            aliteq.com/kv-cache-quantization-explained
+                          </a>
+                          
+                        </div>
+                      </div>
+                    
+
+                    
+                      
+                        <a class="result__snippet" href="https://aliteq.com/kv-cache-quantization-explained">A model that loads fine can still run out of memory at long context, because the <b>KV</b> <b>cache</b> grows with every token. The size is 2 x layers x <b>KV</b> heads x head dimension x tokens x bytes per value. In <b>llama.cpp</b>, set -ctk q8_0 -ctv q8_0 with <b>flash</b> <b>attention</b> on. In Ollama, set OLLAMA_FLASH_ATTENTION=1 and OLLAMA_KV_CACHE_TYPE=q8_0. That cuts the <b>cache</b> to about 53 percent of the default. Why it ...</a>
+                      
+                    
+
+                    <div class="clear"></div>
+                  </div>
+                </div>
+              
+            
+              
+                <div class="result results_links results_links_deep web-result ">
+                  <div class="links_main links_deep result__body"> <!-- This is the visible part -->
+                    
+                      <h2 class="result__title">
+                        <a rel="nofollow" class="result__a" href="https://docs.bswen.com/blog/2026-03-15-llamacpp-optimization-speed/">How to Optimize llama.cpp for Maximum Inference Speed in 2026</a>
+                      </h2>
+
+                    
+
+                    
+                      <div class="result__extras">
+                        <div class="result__extras__url">
+                          <span class="result__icon">
+                            <a rel="nofollow" href="https://docs.bswen.com/blog/2026-03-15-llamacpp-optimization-speed/">
+                              <img class="result__icon__img" width="16" height="16" alt="" src="//external-content.duckduckgo.com/ip3/docs.bswen.com.ico" name="i15" />
+                            </a>
+                          </span>
+                          <a class="result__url" href="https://docs.bswen.com/blog/2026-03-15-llamacpp-optimization-speed/">
+                            docs.bswen.com/blog/2026-03-15-llamacpp-optimization-speed/
+                          </a>
+                          
+                        </div>
+                      </div>
+                    
+
+                    
+                      
+                        <a class="result__snippet" href="https://docs.bswen.com/blog/2026-03-15-llamacpp-optimization-speed/">A practical 2026 <b>llama.cpp</b> performance tuning guide covering GPU offload, <b>Flash</b> <b>Attention</b>, <b>KV</b> <b>cache</b> quantization, MoE expert placement, speculative decoding, low-VRAM tuning, llama-bench, and slow-inference troubleshooting.</a>
+                      
+                    
+
+                    <div class="clear"></div>
+                  </div>
+                </div>
+              
+            
+              
+                <div class="result results_links results_links_deep web-result ">
+                  <div class="links_main links_deep result__body"> <!-- This is the visible part -->
+                    
+                      <h2 class="result__title">
+                        <a rel="nofollow" class="result__a" href="https://discursivetech.com/ai-local-models/kv-cache-quantization-in-llama-cpp-for-consumer-vram/">KV Cache Quantization in llama.cpp for Consumer VRAM</a>
+                      </h2>
+
+                    
+
+                    
+                      <div class="result__extras">
+                        <div class="result__extras__url">
+                          <span class="result__icon">
+                            <a rel="nofollow" href="https://discursivetech.com/ai-local-models/kv-cache-quantization-in-llama-cpp-for-consumer-vram/">
+                              <img class="result__icon__img" width="16" height="16" alt="" src="//external-content.duckduckgo.com/ip3/discursivetech.com.ico" name="i15" />
+                            </a>
+                          </span>
+                          <a class="result__url" href="https://discursivetech.com/ai-local-models/kv-cache-quantization-in-llama-cpp-for-consumer-vram/">
+                            discursivetech.com/ai-local-models/kv-cache-quantization-in-llama-cpp-for-consumer-vram/
+                          </a>
+                          
+                        </div>
+                      </div>
+                    
+
+                    
+                      
+                        <a class="result__snippet" href="https://discursivetech.com/ai-local-models/kv-cache-quantization-in-llama-cpp-for-consumer-vram/">Calculate <b>llama.cpp</b> <b>KV-cache</b> memory with block overhead, configure <b>K/V</b> types, and test fit and quality on your GPU with an illustrative 32k/64k example.</a>
+                      
+                    
+
+                    <div class="clear"></div>
+                  </div>
+                </div>
+              
+            
+              
+                <div class="result results_links results_links_deep web-result ">
+                  <div class="links_main links_deep result__body"> <!-- This is the visible part -->
+                    
+                      <h2 class="result__title">
+                        <a rel="nofollow" class="result__a" href="https://github.com/JackYU96/v-cache-requires-flash-attn">GitHub - JackYU96/v-cache-requires-flash-attn</a>
+                      </h2>
+
+                    
+
+                    
+                      <div class="result__extras">
+                        <div class="result__extras__url">
+                          <span class="result__icon">
+                            <a rel="nofollow" href="https://github.com/JackYU96/v-cache-requires-flash-attn">
+                              <img class="result__icon__img" width="16" height="16" alt="" src="//external-content.duckduckgo.com/ip3/github.com.ico" name="i15" />
+                            </a>
+                          </span>
+                          <a class="result__url" href="https://github.com/JackYU96/v-cache-requires-flash-attn">
+                            github.com/JackYU96/v-cache-requires-flash-attn
+                          </a>
+                          
+                        </div>
+                      </div>
+                    
+
+                    
+                      
+                        <a class="result__snippet" href="https://github.com/JackYU96/v-cache-requires-flash-attn">Short version <b>llama.cpp&#x27;s</b> classic <b>attention</b> path finishes with ggml_mul_mat (ctx0, v, kq). ggml_mul_mat reduces over ne [0], so V has to have the <b>KV</b>-position axis as its row axis — V transposed. Rather than transpose the whole <b>cache</b> every step, <b>llama.cpp</b> stores V pre-transposed and carries a flag:</a>
+                      
+                    
+
+                    <div class="clear"></div>
+                  </div>
+                </div>
+              
+            
+
+            
+              
+              
+                <div class="nav-link">
+                  <form action="/html/" method="post">
+                    <input type="submit" class='btn btn--alt' value="Next" />
+                    <input type="hidden" name="q" value="llama.cpp flash attention quantized kv cache" />
+                    <input type="hidden" name="s" value="10" />
+                    <input type="hidden" name="nextParams" value="" />
+                    <input type="hidden" name="v" value="l" />
+                    <input type="hidden" name="o" value="json" />
+                    <input type="hidden" name="dc" value="11" />
+                    <input type="hidden" name="api" value="d.js" />
+                    <input type="hidden" name="vqd" value="4-93051457304280536032682826184317908524" />
+
+                    
+                    
+                    
+                      <input name="kl" value="wt-wt" type="hidden" />
+                    
+                    
+                    
+                    
+                  </form>
+                </div>
+              
+            
+
+            <div class="feedback-btn">
+              <a rel="nofollow" href="//duckduckgo.com/feedback.html" target="_new">Feedback</a>
+            </div>
+            <div class="clear"></div>
+          </div>
+        </div>
+      </div> <!-- links wrapper //-->
+    
+  </div>
+
+  <div id="bottom_spacing2"></div>
+
+  
+    <img src="//duckduckgo.com/t/sl_h"/>
+  
+</body>
+</html>

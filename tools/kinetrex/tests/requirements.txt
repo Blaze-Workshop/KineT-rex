@@ -1,0 +1,4 @@
+pytest>=8
+pyte>=0.8.2
+psutil>=5.9
+pillow>=10

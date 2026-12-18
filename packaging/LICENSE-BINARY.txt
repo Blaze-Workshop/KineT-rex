@@ -1,0 +1,61 @@
+KineT-rex v1.0.0 End-User License Agreement (Closed-Source Freeware)
+
+Copyright (c) 2026 KineT-rex Contributors. All rights reserved.
+
+1. GRANT OF LICENSE
+KineT-rex ("the Software") is licensed, not sold, as freeware for personal,
+academic, and internal commercial evaluation and use. You may install and
+execute the compiled KineT-rex application binaries on computers that you own
+or control, solely in unmodified executable form.
+
+2. RESTRICTIONS
+Except to the extent expressly permitted by applicable law or by the licenses
+of third-party open-source components listed in THIRD_PARTY_NOTICES.md, you
+may NOT:
+  (a) reverse engineer, decompile, disassemble, or attempt to derive source
+      code from the proprietary KineT-rex binaries or installers;
+  (b) modify, adapt, translate, or create derivative works based on the
+      compiled KineT-rex distribution;
+  (c) redistribute, sell, rent, lease, sublicense, or commercially host the
+      KineT-rex distribution or installer packages as a standalone product
+      without prior written permission.
+
+3. THIRD-PARTY OPEN-SOURCE COMPONENTS
+The Software incorporates or runs alongside open-source libraries including
+llama.cpp, ggml, gguf, Python, NumPy, PyYAML, tqdm, psutil, and Pillow. Their
+respective license terms and notices are provided in THIRD_PARTY_NOTICES.md
+and govern those components where applicable.
+
+4. NVIDIA CUDA TOOLKIT REDISTRIBUTABLE COMPONENTS (CUDA EDITION ONLY)
+The KineT-rex CUDA Edition bundles redistributable runtime libraries from the
+NVIDIA CUDA Toolkit (specifically: cudart64_13.dll, cublas64_13.dll, and
+cublasLt64_13.dll) pursuant to the NVIDIA CUDA Toolkit End User License
+Agreement ("CUDA EULA"), including Attachment A (Redistributable Software).
+With respect to those NVIDIA runtime files:
+  (a) You are licensed to use those files solely as integrated within the
+      KineT-rex application and only on systems with compatible NVIDIA GPUs
+      and drivers.
+  (b) You may NOT extract, separate, or redistribute cudart64_13.dll,
+      cublas64_13.dll, or cublasLt64_13.dll independently from KineT-rex,
+      nor use them for any purpose other than running KineT-rex.
+  (c) You may NOT reverse engineer, decompile, or disassemble any NVIDIA
+      binary library, nor remove any copyright or proprietary notices.
+  (d) NVIDIA makes no warranties of any kind regarding these libraries and
+      disclaims all liability for indirect, incidental, or consequential
+      damages arising from their use.
+  (e) You agree to comply with all applicable U.S. and international export
+      control laws and regulations when using or transferring the Software.
+
+5. MICROSOFT VISUAL C++ REDISTRIBUTABLE
+The installer may install the Microsoft Visual C++ 2015-2022 Redistributable
+(x64) runtime libraries, which are governed by Microsoft's applicable
+software license terms.
+
+6. DISCLAIMER OF WARRANTY & LIMITATION OF LIABILITY
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM,
+OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
