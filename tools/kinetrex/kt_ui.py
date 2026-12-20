@@ -298,18 +298,21 @@ def _clamp(v, lo=0.0, hi=1.0):
     return max(lo, min(hi, v))
 
 
+BLOCK_STEPS = " ▏▎▍▌▋▊▉█"
+
+
 def _cells(frac, w):
-    """a thin line bar in half-cell steps: (char, role) per cell"""
-    half = int(round(_clamp(frac) * w * 2))
-    full, rem = divmod(half, 2)
+    """a high-contrast block bar in 1/8-cell steps (█ filled + ░ track): (char, role) per cell"""
+    eighths = int(round(_clamp(frac) * w * 8))
+    full, rem = divmod(eighths, 8)
     cells = []
     for i in range(w):
         if i < full:
-            cells.append(("━", "fill"))
+            cells.append(("█", "fill"))
         elif i == full and rem:
-            cells.append(("╸", "fill"))
+            cells.append((BLOCK_STEPS[rem], "fill"))
         else:
-            cells.append(("━", "track"))
+            cells.append(("░", "track"))
     return cells
 
 
@@ -327,7 +330,7 @@ def _render(cells):
 
 
 def bar(frac, w=24, role="fill"):
-    """a thin line bar, filled part in `role`, the rest dark"""
+    """a crisp block bar: filled part in `role` (1/8-cell steps), empty track in dim shade"""
     if not _uni():
         n = int(round(_clamp(frac) * w))
         return "[" + paint("#" * n, role) + paint("-" * (w - n), "track") + "]"
@@ -583,6 +586,41 @@ def show_banner(version="v1.0.0", lines=None, animate=True, size="big"):
         return h
     print("\n".join(banner_lines(version, lines, size=size)))
     return h
+
+
+# ----------------------------------------------------------------------------------------------- outer wordmark (no dino)
+
+WORDMARK_LINES = (
+    r"    __ __ _            ______                      ",
+    r"   / //_/(_)___  ___  /_  __/       ________  _  __",
+    r"  / ,<  / / __ \/ _ \  / /  ______ / ___/ _ \| |/_/",
+    r" / /| |/ / / / /  __/ / /  /_____// /  /  __/>  <  ",
+    r"/_/ |_/_/_/ /_/\___/ /_/         /_/   \___/_/|_|  ",
+)
+
+
+def wordmark_lines():
+    """the clean slanted ASCII 'KineT-rex' wordmark for outer screens (home); no dino, no tagline dialog"""
+    return [paint(line, "accent", bold=True) for line in WORDMARK_LINES]
+
+
+def header_lines(version="v1.0.0", what=None, facts=None, wordmark=False):
+    """compact outer header without the dino or tagline dialog: optional ASCII wordmark + one clean title/facts line"""
+    sep = " · " if _uni() else " | "
+    meta = [x for x in ([what] if what else []) + list(facts or []) if x]
+    title = paint("KineT-rex", "accent", bold=True) + " " + dim(version)
+    line = title + (dim(sep) + paint(meta[0], "title") if meta else "") + (dim(sep + sep.join(meta[1:])) if len(meta) > 1 else "")
+    if wordmark and panel("banner") and width(80, 120) >= 56:
+        return ["  " + l for l in wordmark_lines()] + ["", "  " + line]
+    return ["  " + line]
+
+
+def show_header(version="v1.0.0", what=None, facts=None, wordmark=False):
+    """print the compact outer header (no dino, no tagline dialog). Returns the lines printed."""
+    rows = header_lines(version, what=what, facts=facts, wordmark=wordmark)
+    for r in rows:
+        print(r)
+    return len(rows)
 
 
 # ----------------------------------------------------------------------------------------------- waits
@@ -883,66 +921,38 @@ class Home:
 
 
 def home(info, menu, footer=""):
-    """the start screen: the dino (click it, or press space, to make it hop), the info lines and a menu of (key, name, text). Returns the key chosen, "" for
-    quit, None when it cannot run here (not a console, plain mode, a terminal that is too small)"""
+    """the start screen: clean KineT-rex ASCII wordmark (no dino, no tagline dialog), short info lines and a key menu.
+    Returns the key chosen, "" for quit, None when it cannot run here (not a console, plain mode, a terminal that is too small)"""
     if os.name != "nt" or state["mode"] == "plain" or not (sys.stdin.isatty() and sys.stdout.isatty()):
         return None
     cols, rows = shutil.get_terminal_size()
-    top, left, head = 2, 3, 4  # dino position (1-based) and the pixels of room above it for the hop
-    h = DINO_H + head // 2
-    if cols < 70 or rows < top + h + len(menu) + 5:
+    wm = wordmark_lines()
+    top, left = 2, 3
+    need_h = top + len(wm) + 1 + len(info) + 2 + len(menu) + 3
+    if cols < 58 or rows < need_h:
         return None
     with Home() as con:
+        for i, line in enumerate(wm):
+            con.write(f"\x1b[{top + i};{left}H" + line)
+        iy = top + len(wm) + 1
         for i, line in enumerate(info):
-            con.write(f"\x1b[{top + 3 + i};{left + DINO_W + 4}H" + (paint(line, "title", bold=True) if i == 0 else dim(line)))
-        my = top + h + 1
-        con.write(f"\x1b[{my};{left}H" + rule(min(cols - left - 2, 62)))
+            con.write(f"\x1b[{iy + i};{left}H" + (paint(line, "title", bold=True) if i == 0 else dim(line)))
+        my = iy + len(info) + 1
+        con.write(f"\x1b[{my};{left}H" + rule(min(cols - left - 2, 56)))
         for i, (key, name, text) in enumerate(menu):
             con.write(f"\x1b[{my + 1 + i};{left}H" + paint(key, "accent", bold=True) + "  " + paint(name.ljust(9), "title") + dim(text))
-        foot = footer or ("click the dino or press space · a key above runs it · q quits" if panel("dino_click") else "a key above runs it · q quits")
+        foot = footer or "press a key above · q quits"
         con.write(f"\x1b[{my + len(menu) + 2};{left}H" + dim(foot))
-
-        def draw(legs="stand", lift=0, blink=False, tail=None):
-            for i, line in enumerate(dino("big", legs, lift, blink, head, tail)):
-                con.write(f"\x1b[{top + i};{left}H" + line)
-        draw()
         try:
-            frames, next_frame, next_blink, blink_until = [], 0.0, time.time() + 3.5, 0.0
-            wag, next_wag = [], time.time() + 6.0  # now and then it wags its tail
             keys = {k for k, _, _ in menu}
             while True:
-                for ev in con.events(0.05):
-                    if ev[0] == "click":
-                        if panel("dino_click") and left <= ev[1] + 1 < left + DINO_W and top <= ev[2] + 1 < top + h:
-                            frames, wag = list(HOP), []
-                    elif ev[0] == "key":
+                for ev in con.events(0.1):
+                    if ev[0] == "key":
                         if ev[1] in ("q", "esc"):
                             return ""
-                        if ev[1] in (" ", "enter") and panel("dino_click"):
-                            frames, wag = list(HOP), []
-                        elif ev[1] in keys:
+                        if ev[1] in keys:
                             return ev[1]
-                now = time.time()
-                if frames:
-                    if now >= next_frame:
-                        lift, legs = frames.pop(0)
-                        draw(legs, lift)
-                        next_frame = now + 0.065
-                        if not frames:
-                            next_blink = now + 3.0
-                elif wag:
-                    if now >= next_frame:
-                        draw(tail=wag.pop(0))
-                        next_frame = now + 0.09
-                elif blink_until and now >= blink_until:
-                    draw()
-                    blink_until, next_blink = 0.0, now + 3.0 + (now * 7 % 2.5)
-                elif not blink_until and now >= next_blink:
-                    draw(blink=True)
-                    blink_until = now + 0.18
-                elif now >= next_wag:
-                    wag, next_wag = list(WAG), now + 6.0 + (now * 5 % 3)
-        except KeyboardInterrupt:  # Ctrl+C: leave quietly, the console is restored by the with block
+        except KeyboardInterrupt:
             return ""
 
 

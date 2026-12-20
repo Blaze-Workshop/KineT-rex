@@ -52,7 +52,7 @@ _EFFORT_PREFS = {
 KV_CYCLE = ("q8", "lowloss", "q4")  # Alt+K: the cache types in the order of the context they leave room for
 KV_COST = {"q8": "the default cache", "lowloss": "K q8, V q4: perplexity +1.0% at 8k", "q4": "K and V q4: perplexity +1.8% at 8k"}
 
-LOW_RAM_WARN_MIB = 350   # free RAM under this right before a question: the chat says so (the answer may stall; /ram clean frees RAM). Nothing is ever cleaned behind the user's back
+LOW_RAM_WARN_MIB = 300   # free RAM under this right before a question: the chat says so (the answer may stall; /ram clean frees RAM). Nothing is ever cleaned behind the user's back
 LOW_RAM_STALL_MIB = 400  # an answer that shows no sign of life for STALL_SECS while the free RAM is under this is called stalled, on the working line
 STALL_SECS = 15
 TURN_SLOTS_KEEP = 3      # /rewind: snapshots of the server's memory of the conversation kept (slot files in the sessions folder, 0.4-0.6 GiB each on a hybrid model)

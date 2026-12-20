@@ -6,6 +6,7 @@
 - **Open-Core Source (this repo):** https://github.com/Blaze-Workshop/KineT-rex
 - **Compiled Windows Installers & Releases:** https://github.com/Blaze-Workshop/KineT-rex-Docs/releases
 - **Documentation, Benchmarks & Issue Tracker:** https://github.com/Blaze-Workshop/KineT-rex-Docs
+- **CLI Commands Guide:** [CLI_REFERENCE.md](./CLI_REFERENCE.md)
 - **Model Weights & CDN Mirror (Hugging Face):** https://huggingface.co/Blaze-Workshop
 
 ## Open-Core Architecture
