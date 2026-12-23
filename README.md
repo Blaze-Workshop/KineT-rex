@@ -30,7 +30,7 @@ KineT-rex follows a clean open-core split so every user-facing terminal surface,
 
 ### Distributed as Precompiled Binaries (Releases)
 
-- The native x86_64 CPU (`AVX2 / AVX-512`) and NVIDIA CUDA inference runtime, hardware planner, and out-of-core `.ktpack` packing format are closed-source binaries bundled inside the free standalone Windows installers (`KineT-rex-v1.0.1-Setup-CUDA.exe`, `KineT-rex-v1.0.1-Setup-Legacy.exe`, and `KineT-rex-v1.0.1-Setup-CPU.exe`).
+- The native x86_64 CPU (`AVX2 / AVX-512`) and NVIDIA CUDA inference runtime, hardware planner, and out-of-core `.ktpack` packing format are closed-source binaries bundled inside the free standalone Windows installers (`KineT-rex-v1.0.1-Setup-CUDA.exe`, `KineT-rex-v1.0.1-Setup-Legacy.exe`, and `KineT-rex-v1.0.0-Setup-CPU.exe`).
 - Download verified installers and SHA-256 checksums from [GitHub Releases](https://github.com/Blaze-Workshop/KineT-rex-Docs/releases).
 
 ## Running the Standalone Test Suite
