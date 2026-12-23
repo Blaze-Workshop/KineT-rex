@@ -298,3 +298,65 @@ def test_in_chat_ram_clean_preserves_model_and_cache_while_model_running(env, mo
     keys.type("/ram clean")
     wait_for(term, lambda r: any("freed 0.4 GiB (available 8.79" in x for x in r))
     assert len(calls) == 1 and calls[0][1].get("protect_model") is True
+
+
+def test_deepseek_v41_native_think_off_and_mid_chat_toggle(tmp_path):
+    """DeepSeek-V4.1 uses native enable_thinking=False (no reasoning_effort, no budget-0 forcing) when think=='off'
+    and toggles off -> low -> high -> off cleanly without regressing Qwen4/Qwen3.8/Inkling."""
+    import http.server, socketserver
+
+    dsv41_tmpl = (
+        '{%- set thinking_mode = "thinking" if enable_thinking else "chat" -%}'
+        '{%- set effort_map = {"low": 50, "high": 75, "max": 100} -%}'
+        '<｜Assistant｜>{%- if thinking_mode == "thinking" -%}<think>{%- else -%}</think>{%- endif -%}'
+    )
+    props_state = {
+        "caps": {"supports_reasoning_effort": True, "reasoning_effort_levels": ["low", "high", "max"]},
+        "tmpl": dsv41_tmpl,
+    }
+    reqs = []
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a): pass
+        def do_GET(self):
+            if self.path == "/props":
+                body = json.dumps({
+                    "default_generation_settings": {"n_ctx": 16384},
+                    "chat_template_caps": props_state["caps"],
+                    "chat_template": props_state["tmpl"],
+                }).encode()
+                self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.write(body)
+        def do_POST(self):
+            n = int(self.headers.get("Content-Length") or 0)
+            reqs.append(json.loads(self.rfile.read(n).decode()))
+            self.send_response(200); self.send_header("Content-Type", "text/event-stream"); self.end_headers()
+            self.wfile.write(b'data: {"choices":[{"delta":{"content":"ok"}}]}\n\ndata: [DONE]\n\n')
+
+    with socketserver.TCPServer(("127.0.0.1", 0), H) as srv:
+        port = srv.server_address[1]
+        t = threading.Thread(target=srv.serve_forever, daemon=True); t.start()
+        try:
+            scr = kt_screen.Screen(write=lambda s: None, size_fn=lambda: (80, 24), mode="plain")
+            c = kt_chat.Chat(port, tmp_path, model_name="DeepSeek-V4.1-Flash-1017 GSQ-RCO Coder IQ2_XXS", screen=scr)
+            assert c._n_ctx() == 16384
+            assert c._tmpl_native_off is True and c._off_effort is None
+            assert c._effort_changes_token0("off", "low") is True
+            assert c._effort_changes_token0("low", "high") is False
+            assert c._effort_changes_token0("high", "off") is True
+
+            c._generate("t1")
+            assert reqs[-1]["chat_template_kwargs"] == {"enable_thinking": False}
+            assert "reasoning_effort" not in reqs[-1] and "reasoning_budget_tokens" not in reqs[-1]
+
+            c.set_think("low"); c._generate("t2")
+            assert reqs[-1]["chat_template_kwargs"] == {"enable_thinking": True}
+            assert reqs[-1]["reasoning_effort"] == "low" and reqs[-1]["reasoning_budget_tokens"] == 1024
+
+            c.set_think("high"); c._generate("t3")
+            assert reqs[-1]["reasoning_effort"] == "low" and reqs[-1]["reasoning_budget_tokens"] == 4096
+
+            c.set_think("off"); c._generate("t4")
+            assert reqs[-1]["chat_template_kwargs"] == {"enable_thinking": False}
+            assert "reasoning_effort" not in reqs[-1] and "reasoning_budget_tokens" not in reqs[-1]
+        finally:
+            srv.shutdown()

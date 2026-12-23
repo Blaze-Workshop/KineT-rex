@@ -295,7 +295,7 @@ class Chat:
     # /reload builds the chat of the new code from the arguments of this one and gives it the state in RELOAD_KEEP; everything else is made again by its constructor (the screen, the
     # threads, what comes from the arguments). Every attribute is in one of the two lists: a test fails for one that is in neither, so a new attribute has to be decided on
     RELOAD_KEEP = ("fork_mark", "_sys_mode", "_effort_mode", "_effort_levels", "_off_effort", "_supports_system", "_tmpl_is_flint", "_tmpl_is_inkling", "_has_enable_thinking",
-                   "_tmpl_prefix_thinking", "_effort_lock", "think_open", "thoughts", "refused", "kv_loader", "kv_type", "ctx_fits", "_kv_pending", "vision_loader", "vision", "images", "prefill_tps",
+                   "_tmpl_prefix_thinking", "_tmpl_native_off", "_effort_lock", "think_open", "thoughts", "refused", "kv_loader", "kv_type", "ctx_fits", "_kv_pending", "vision_loader", "vision", "images", "prefill_tps",
                    "pool_mib", "pool_loader", "experts_mib", "web", "web_told", "think", "sources", "last_reasoning", "last_timings", "last_stopped", "last_ttft", "chat_id", "extra", "n_ctx", "ctx_used", "kv",
                    "ram_low", "ram_others", "_ram", "name", "messages", "last_text", "finish", "t_end", "n_answers", "mouse", "model_loader", "model_list", "model_id", "models_dir", "model_name", "_vision_loader0", "_turn_slots")
     RELOAD_FRESH = ("host", "port", "clip_set", "_flash", "quit_confirm", "_quit_at", "_ruled", "_banner_at", "_notes", "_note_mark", "_del_count", "_last_pv_t", "_turn_snapshot", "farewell", "api_key", "folds", "_marks", "_live_toggle",
@@ -345,7 +345,7 @@ class Chat:
         self._tmpl_is_inkling = False
         self._has_enable_thinking = None
         self._tmpl_prefix_thinking = False
-        self._tmpl_prefix_thinking = False
+        self._tmpl_native_off = False
         self._effort_lock = None  # {"thinking": bool, "effort": str|None} locked on Turn 1 so token ~5 never mutates mid-chat
         self._turn_snapshot = None
         self.think_open = bool(show_thinking)  # the thinking is drawn as it comes (--show-thinking, Ctrl+O); otherwise it is folded to "Thought for N s"
@@ -492,6 +492,7 @@ class Chat:
             self._tmpl_is_flint = ("<|observation|>" in tmpl and "flint" in tmpl.lower()) or ("flint" in mpath.lower())
             self._has_enable_thinking = ("enable_thinking" in tmpl)
             self._tmpl_prefix_thinking = ("/nothink" in tmpl or "Reasoning Mode:" in tmpl)
+            self._tmpl_native_off = bool(self._has_enable_thinking and ("<｜Assistant｜>" in tmpl or ("thinking_mode" in tmpl and '"chat"' in tmpl)))
         elif "flint" in mpath.lower():
             self._tmpl_is_flint = True
         self._normalize_think()
@@ -802,6 +803,10 @@ class Chat:
                     or "inkling" in str(getattr(self, "model_name", None) or "").lower()
                     or "inkling" in str(getattr(self, "model_id", None) or "").lower())
 
+    def _uses_native_off(self):
+        """templates whose native think=off mode differs from an empty <think></think> block (e.g. Inkling, DeepSeek-V4.1 bare </think>)"""
+        return bool(self._is_inkling() or getattr(self, "_tmpl_native_off", False))
+
     def _think_budget(self, mode=None):
         m = mode or self._turn_mode()
         if m == "minimal":
@@ -900,7 +905,7 @@ class Chat:
             if getattr(self, "_tmpl_prefix_thinking", False):
                 return {"thinking": True}
             return None
-        if self._is_inkling():
+        if self._uses_native_off():
             if mode == "off":
                 return None
             return {"thinking": True, "effort": self._want_effort(mode)}
@@ -918,7 +923,7 @@ class Chat:
     def _effort_changes_token0(self, prev, nxt):
         if not getattr(self, "_effort_levels", None):
             return False
-        if self._is_inkling():
+        if self._uses_native_off():
             return (prev == "off") != (nxt == "off")
         return False
 
@@ -951,7 +956,7 @@ class Chat:
         mode = self._turn_mode()
         lock = getattr(self, "_effort_lock", None) or self._baseline_effort_lock(mode)
         if mode == "off":
-            if lock and not self._is_inkling():
+            if lock and not self._uses_native_off():
                 b["chat_template_kwargs"] = {"enable_thinking": bool(lock.get("thinking", True))}
                 if lock.get("effort") is not None:
                     b["reasoning_effort"] = lock["effort"]
@@ -960,7 +965,7 @@ class Chat:
                 if self._off_effort is not None:
                     kw["reasoning_effort"] = self._off_effort
                 b["chat_template_kwargs"] = kw
-            if not self._is_inkling():
+            if not self._uses_native_off():
                 b["reasoning_budget_tokens"] = 0
                 b["reasoning_budget_message"] = ""
         else:
@@ -2880,6 +2885,7 @@ class Chat:
         self._tmpl_is_inkling = False
         self._has_enable_thinking = None
         self._tmpl_prefix_thinking = False
+        self._tmpl_native_off = False
         n_ctx = self._n_ctx()  # /props again: the context, capabilities, and whether it can see
         self.kv_type, self.kv = r.get("kv_type") or self.kv_type, r.get("kv") or self.kv
         self.n_ctx = n_ctx or r.get("n_ctx") or self.n_ctx
