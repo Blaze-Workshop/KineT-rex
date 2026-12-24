@@ -504,6 +504,113 @@ DINO_ANSI_LINES = [
 ]
 
 
+# Exact decoded 14x14 pixel grid of DINO_ANSI_LINES for the zero-flicker launch fire breath (12 frames, same count as BANNER_ANIM)
+_FIRE_PAL = {
+    "G": (111, 211, 130), "D": (57, 109, 67), "L": (204, 239, 211), "W": (250, 250, 250), "K": (20, 24, 30),
+    "I": (255, 250, 220), "Y": (253, 224, 71), "O": (249, 115, 22), "R": (220, 38, 38), "S": (125, 134, 146), "s": (74, 82, 92),
+}
+_DINO_CLOSED_PX = (
+    "......GGGGGG..", "......GWKGGGG.", "......GGGGGGG.", "......GGGGGGG.", "......GGDDDDD.", ".......GWGWG..", ".......GGGG...",
+    ".....GGGGGGD..", "..D.DGGGGGGGD.", ".DGDGGGLLLGG..", "GGGGGGLLLLGG..", ".....GG..GG...", "....GGG..GGG..", "..............",
+)
+_DINO_OPEN_PX = (
+    "......GGGGGG..", "......GWKGGGG.", "......GGGGGGG.", "......GGGGGGG.", "......GWGWGDD.", ".......G.RIIO.", ".......GGGG...",
+    ".....GGGGGGD..", "..D.DGGGGGGGD.", ".DGDGGGLLLGG..", "GGGGGGLLLLGG..", ".....GG..GG...", "....GGG..GGG..", "..............",
+)
+_FIRE_SEQ = (
+    (False, False, {}),
+    (False, True,  {}),
+    (True,  False, {4: ".O..", 5: "IIYO", 6: ".R.."}),
+    (True,  False, {3: "...R..", 4: ".OYO..", 5: "IIIYOR", 6: ".OOR.."}),
+    (True,  False, {2: "......R..", 3: "...O.OR..", 4: ".OYYYYOR.", 5: "IIIYYYORR", 6: ".OOOR.R.."}),
+    (True,  False, {2: "........R..R", 3: "...O.OYO..R.", 4: ".OYYYYYOOR..", 5: "IIIYYYYYOORR", 6: ".OOYYOOR.R..", 7: "....R...R..."}),
+    (True,  False, {1: "..........R.", 2: "......R.OR..", 3: "..OYOYYO.R..", 4: ".OYYYOOR.R..", 5: "IIYYOORR..R.", 6: ".OOR..R....."}),
+    (True,  False, {1: "...........s", 2: ".......S..R.", 3: "....O.YO.R..", 4: "..OYYOOR....", 5: ".IYOOR..R...", 6: "..R..R......"}),
+    (False, False, {1: "...........s", 2: "........s...", 3: ".....R..S.R.", 4: "...s..O.....", 5: ".S..R......."}),
+    (False, False, {2: "........s..s", 3: ".....s..S...", 4: "..S..s......", 5: "s..........."}),
+    (False, True,  {2: ".........s.."}),
+    (False, False, {}),
+)
+
+
+def _ansi_to_cells(s):
+    cells, sgr, i = [], "", 0
+    while i < len(s):
+        if s[i] == "\x1b":
+            j = s.find("m", i)
+            if j < 0:
+                break
+            code = s[i:j + 1]
+            sgr = "" if code == "\x1b[0m" else (sgr + code)
+            i = j + 1
+        else:
+            cells.append((s[i], sgr))
+            i += 1
+    return cells
+
+
+def _fire_banner_frame(side_lines, is_open, blink, flame, text_start=18):
+    w = 28
+    base = _DINO_OPEN_PX if is_open else _DINO_CLOSED_PX
+    rows = [r.ljust(w, ".") for r in base]
+    if blink:
+        rows[1] = rows[1][:7] + "DD" + rows[1][9:]
+    if flame:
+        out_r = []
+        for ri, row in enumerate(rows):
+            fl = flame.get(ri, "")
+            if not fl:
+                out_r.append(row)
+                continue
+            lst = list(row)
+            for ci, ch in enumerate(fl):
+                tx = 12 + ci
+                if 0 <= tx < w and ch != ".":
+                    lst[tx] = ch
+            out_r.append("".join(lst))
+        rows = out_r
+    out = []
+    for ri in range(0, 14, 2):
+        pt_row, pb_row = rows[ri], rows[ri + 1]
+        tcells = _ansi_to_cells(side_lines[ri // 2]) if ri // 2 < len(side_lines) else []
+        cw = max(1 + len(pt_row), text_start + len(tcells))
+        line, last_sgr = [], ""
+        for x in range(cw):
+            pt = pt_row[x - 1] if 1 <= x < 1 + len(pt_row) else "."
+            pb = pb_row[x - 1] if 1 <= x < 1 + len(pb_row) else "."
+            ct, cb = _FIRE_PAL.get(pt), _FIRE_PAL.get(pb)
+            if ct is not None or cb is not None:
+                if cb is None:
+                    sgr, ch = "\x1b[38;2;%d;%d;%dm" % ct, "▀"
+                elif ct is None:
+                    sgr, ch = "\x1b[38;2;%d;%d;%dm" % cb, "▄"
+                elif ct == cb:
+                    sgr, ch = "\x1b[38;2;%d;%d;%dm" % ct, "█"
+                else:
+                    sgr, ch = "\x1b[38;2;%d;%d;%d;48;2;%d;%d;%dm" % (ct + cb), "▀"
+            elif text_start <= x < text_start + len(tcells):
+                ch, sgr = tcells[x - text_start]
+            else:
+                ch, sgr = " ", ""
+            if sgr != last_sgr:
+                line.append(("\x1b[0m" + sgr) if last_sgr else sgr)
+                last_sgr = sgr
+            line.append(ch)
+        if last_sgr:
+            line.append("\x1b[0m")
+        out.append("".join(line))
+    return out
+
+
+def _banner_side(version, lines, art_len, about=True):
+    side = [title_line(version)] + list(lines or [])[:2]
+    if about:
+        extra = about_lines(big=(art_len >= 7))
+        side += [""] * max(1, art_len - len(extra) - len(side)) + extra
+    side += [""] * (art_len - len(side))
+    return side
+
+
 def about_lines(big=False):
     """who made KineT-rex. A terminal has one font, so the look is made of weight, slant and colour: the maker's line in italic with a thin rule before it and the name in
     the dino's green"""
@@ -551,18 +658,23 @@ start_banner = None  # what the banner of `kinetrex chat` says ({"version", "fir
 
 
 def banner_frames(version="v1.0.0", lines=None, animate=True, size="big"):
-    """the banner as frames, each a list of rows: the dino walks, blinks and wags its tail, the last frame is the rest pose (one frame when it does not animate); a single
-    row of text where the dino is off (no unicode, --panel banner=off)"""
+    """the banner as frames, each a list of rows: on color terminals the dino breathes fire across the banner with zero gap (ending in the exact rest pose);
+    a single row of text where the dino is off (no unicode, --panel banner=off)"""
     lines = list(lines or [])
     if not panel("banner") or not _uni():
         return [[paint("KineT-rex", "accent", bold=True) + dim(f" {version}" + "".join((" · " if _uni() else " - ") + l for l in lines))]]
     if animate and state["anim"] == "on":
+        if size == "big" and state["color"]:
+            side = _banner_side(version, lines, DINO_H)
+            frames = [_fire_banner_frame(side, is_open, blink, flame) for is_open, blink, flame in _FIRE_SEQ[:-1]]
+            frames.append(banner_lines(version, lines, size=size))
+            return frames
         return [banner_lines(version, lines, legs, blink, tail, size=size) for legs, tail, blink in BANNER_ANIM]
     return [banner_lines(version, lines, size=size)]
 
 
 def show_banner(version="v1.0.0", lines=None, animate=True, size="big"):
-    """print the banner; on a terminal the dino walks a few steps with its tail swinging, blinks and wags its tail first (animation off: --no-anim, config --anim off).
+    """print the banner; on a color terminal the dino breathes fire across the banner (zero flicker via synchronized output, ending on the exact rest pose).
     Returns the lines it printed"""
     lines = list(lines or [])
     h = DINO_H if size == "big" else MINI_H
@@ -570,16 +682,16 @@ def show_banner(version="v1.0.0", lines=None, animate=True, size="big"):
         print(paint("KineT-rex", "accent", bold=True) + dim(f" {version}" + "".join((" · " if _uni() else " - ") + l for l in lines)))
         return 1
     if animate and state["anim"] == "on":
+        frames = banner_frames(version, lines, animate=True, size=size)
+        is_fire = (size == "big" and state["color"])
         out = sys.stdout
         out.write("\x1b[?25l")
         try:
-            for i, (legs, tail, blink) in enumerate(BANNER_ANIM):
-                frame = banner_lines(version, lines, legs, blink, tail, size=size)
-                if i:
-                    out.write(f"\x1b[{h}A")
-                out.write("\n".join("\r" + l + "\x1b[K" for l in frame) + "\n")
+            for i, frame in enumerate(frames):
+                prefix = "\x1b[?2026h" + (f"\x1b[{h}A" if i else "")
+                out.write(prefix + "\n".join("\r" + l + "\x1b[K" for l in frame) + "\n\x1b[?2026l")
                 out.flush()
-                time.sleep(0.085)
+                time.sleep((0.072 if 2 <= i <= 8 else 0.11) if is_fire else 0.085)
         finally:
             out.write("\x1b[?25h")
             out.flush()

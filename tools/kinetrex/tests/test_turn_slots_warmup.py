@@ -189,6 +189,23 @@ def test_low_ram_is_said_before_the_question_and_nothing_is_cleaned(env, monkeyp
     rows = " ".join(term.rows())
     assert "RAM critically low: 120 MiB free" in rows and "/ram clean" in rows
     assert cleaned == []  # the policy: nothing of other programs is cleaned behind the user's back
+    # Second turn still <= 150 MiB must NOT spam the inline warning again
+    fake.script([("c", "A2")], timings=TM)
+    keys.type("Q2")
+    wait_for(term, lambda r: sum(bool(SPEED.search(x)) for x in r) >= 2)
+    assert " ".join(term.rows()).count("RAM critically low: 120 MiB free") == 1
+
+
+def test_warn_zone_180_is_footer_only(env, monkeypatch):
+    fake, start, sess = env
+    monkeypatch.setattr(kt_chat, "avail_ram_mib", lambda: 180)
+    chat, term, keys, th = start(ram=True)
+    fake.script([("c", "A1")], timings=TM)
+    keys.type("Q1")
+    wait_for(term, lambda r: sum(bool(SPEED.search(x)) for x in r) >= 1)
+    assert chat.ram_low
+    assert "critically low" not in " ".join(term.rows())
+    assert "ram low 0.2G free" in term.rows()[-1] and "/ram clean" in term.rows()[-1]
 
 
 def test_enough_ram_says_nothing(env, monkeypatch):

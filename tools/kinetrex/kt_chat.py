@@ -52,8 +52,9 @@ _EFFORT_PREFS = {
 KV_CYCLE = ("q8", "lowloss", "q4")  # Alt+K: the cache types in the order of the context they leave room for
 KV_COST = {"q8": "the default cache", "lowloss": "K q8, V q4: perplexity +1.0% at 8k", "q4": "K and V q4: perplexity +1.8% at 8k"}
 
-LOW_RAM_WARN_MIB = 300   # free RAM under this right before a question: the chat says so (the answer may stall; /ram clean frees RAM). Nothing is ever cleaned behind the user's back
-LOW_RAM_STALL_MIB = 400  # an answer that shows no sign of life for STALL_SECS while the free RAM is under this is called stalled, on the working line
+LOW_RAM_WARN_MIB = 200   # free RAM under this: quiet amber warning right in the footer (`ram low X.XG free · /ram clean`)
+LOW_RAM_CRIT_MIB = 150   # free RAM at/under this: escalate once to an inline critical line (resets once RAM recovers above LOW_RAM_WARN_MIB)
+LOW_RAM_STALL_MIB = 300  # an answer that shows no sign of life for STALL_SECS while the free RAM is under this is called stalled (also gates background warmup)
 STALL_SECS = 15
 TURN_SLOTS_KEEP = 3      # /rewind: snapshots of the server's memory of the conversation kept (slot files in the sessions folder, 0.4-0.6 GiB each on a hybrid model)
 TURN_SLOT_MIN_FREE_GIB = 4  # no snapshot when the disk has less free space than this
@@ -300,7 +301,7 @@ class Chat:
                    "ram_low", "ram_others", "_ram", "name", "messages", "last_text", "finish", "t_end", "n_answers", "mouse", "model_loader", "model_list", "model_id", "models_dir", "model_name", "_vision_loader0", "_turn_slots")
     RELOAD_FRESH = ("host", "port", "clip_set", "_flash", "quit_confirm", "_quit_at", "_ruled", "_banner_at", "_notes", "_note_mark", "_del_count", "_last_pv_t", "_turn_snapshot", "farewell", "api_key", "folds", "_marks", "_live_toggle",
                     "paste_image", "ram_runner", "autosave_on", "image_cfg", "deep_ok", "ram_cfg", "ram_note", "results_dir", "offline", "search_cfg", "think_budgets", "_after_notes",
-                    "ram_reserve", "_ram_base", "_ram_loading", "_t_ram", "dir", "title", "scr", "smooth", "smooth_delay", "trace_path", "hide_thinking", "line_numbers", "spinner",
+                    "ram_reserve", "_ram_base", "_ram_loading", "_ram_crit_shown", "_t_ram", "dir", "title", "scr", "smooth", "smooth_delay", "trace_path", "hide_thinking", "line_numbers", "spinner",
                     "trace", "_inp_factory", "inp", "bar", "_cancel", "_sock", "ram_on", "_ctor", "_reload_requested", "_reload_names", "_reload_note", "_reload_tail", "_history_keep",
                     "server_log", "_turn_slots_on", "_turn_lock", "_turn_save", "_turn_swept", "warmup_on", "_warm", "_stall_low_ram")
 
@@ -377,6 +378,7 @@ class Chat:
         self.experts_mib = experts_mib  # total size of model experts in MiB, to know whether the model fits 100% in RAM
         self.ram_cfg = dict(ram_cfg or {})  # allow (names never trimmed), min_mib
         self.ram_note = ram_low   # a line for after 'ready' when the RAM was low at startup (other programs hold more than the reserve)
+        self._ram_crit_shown = False
         self.results_dir = results_dir  # every clean is logged to <results_dir>/ram_clean.jsonl
         self.offline = offline   # --offline / --no-search: no web search at all, Alt+W says so
         self.web = False         # Alt+W: the model gets the web_search tool (its schema is in the prompt only while this is on)
@@ -623,7 +625,10 @@ class Chat:
         if self.kv:
             out.append((f"kv {self.kv}", "dim"))
         if self.ram_on and self._ram is not None:
-            out.append((f"ram {'low ' if self.ram_low else ''}{self._ram / 1024:.1f}G free", "warn" if self.ram_low else "dim"))
+            if self.ram_low:
+                out.append((f"ram low {self._ram / 1024:.1f}G free · /ram clean", "warn"))
+            else:
+                out.append((f"ram {self._ram / 1024:.1f}G free", "dim"))
         return out
 
     def _view_act(self, act):
@@ -690,20 +695,16 @@ class Chat:
             self._draw()
 
     RAM_EVERY = 2.0      # seconds between two readings of the free RAM
-    RAM_HYSTERESIS = 256  # MiB: "ram low" that is on goes off only this far below the reserve (no flicker around the line)
+    RAM_HYSTERESIS = 64  # MiB: "ram low" clears once free RAM recovers past LOW_RAM_WARN_MIB + hysteresis
 
     def _ram_judge(self):
-        """"ram low" follows the RAM now, not only the startup note: what the other programs hold is what they held when the plan was made (ram_others) plus how far the free
-        RAM has fallen since the model came up (the model's own memory does not change while it answers). Above the reserve = low; closing a program or /ram clean takes it away"""
+        """"ram low" follows real free RAM now (not startup _ram_base deltas, so Turn-1 unlocked pool tail fault-in never falsely turns the footer amber)."""
         if self._ram is None or self._ram_loading:
             return
-        if self.ram_others is None or self.ram_reserve is None:
-            self.ram_low = self._ram < 512
-            return
-        if self._ram_base is None:
-            self._ram_base = self._ram
-        held = self.ram_others + (self._ram_base - self._ram)
-        self.ram_low = held > (self.ram_reserve - self.RAM_HYSTERESIS if self.ram_low else self.ram_reserve)
+        limit = LOW_RAM_WARN_MIB + self.RAM_HYSTERESIS if self.ram_low else LOW_RAM_WARN_MIB
+        self.ram_low = self._ram < limit
+        if self._ram > LOW_RAM_WARN_MIB:
+            self._ram_crit_shown = False
 
     def _ram_restart(self):
         """the model is about to be restarted (Alt+K, /kv, the vision projector): what the other programs hold now becomes the new starting figure, and the free RAM is taken as
@@ -2236,15 +2237,21 @@ class Chat:
                 s.shutdown(socket.SHUT_RDWR)
 
     def _low_ram_note(self):
-        """right before a question: the free RAM is critically low, the answer may stall (the model's memory is paged out). Said in the chat, and nothing is cleaned for the
-        user: /ram clean is theirs to run"""
+        """right before a question: under LOW_RAM_WARN_MIB marks the footer amber without spamming inline;
+        at/under LOW_RAM_CRIT_MIB (150 MiB) escalates once inline until RAM recovers above LOW_RAM_WARN_MIB"""
         if not self.ram_on:
             return
         free = avail_ram_mib()
-        if free is None or free >= LOW_RAM_WARN_MIB:
+        if free is None:
+            return
+        self._ram = free
+        if free >= LOW_RAM_WARN_MIB:
+            self._ram_crit_shown = False
             return
         self.ram_low = True
-        self._say(f"RAM critically low: {free} MiB free. This answer may stall or freeze the PC: Esc stops it, /ram clean frees RAM (Alt+R shows what holds it)", "warn")
+        if free <= LOW_RAM_CRIT_MIB and not getattr(self, "_ram_crit_shown", False):
+            self._ram_crit_shown = True
+            self._say(f"RAM critically low: {free} MiB free. This answer may stall or freeze the PC: Esc stops it, /ram clean frees RAM (Alt+R shows what holds it)", "warn")
 
     def autosave(self, summary=None):
         """after every answer the conversation is written to chats/<id>.json (plus model/ctx/kv metadata for instant /resume)"""
@@ -2988,6 +2995,7 @@ class Chat:
         if rep["gain_mib"] < kt_ram.SMALL_GAIN_MIB:
             self._say("Windows already gives unused memory back by itself (the standby list), so the gain is small", "dim")
         self._ram = kt_ram.snapshot()["avail"]
+        self._ram_judge()
         if (not deep and self.pool_loader is not None and self.experts_mib and self.pool_mib
                 and self.pool_mib < self.experts_mib and rep["gain_mib"] >= 1024):
             old_p = self.pool_mib / G

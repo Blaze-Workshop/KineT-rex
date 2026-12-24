@@ -30,8 +30,16 @@ KineT-rex follows a clean open-core split so every user-facing terminal surface,
 
 ### Distributed as Precompiled Binaries (Releases)
 
-- The native x86_64 CPU (`AVX2 / AVX-512`) and NVIDIA CUDA inference runtime, hardware planner, and out-of-core `.ktpack` packing format are closed-source binaries bundled inside the free standalone Windows installers (`KineT-rex-v1.0.1-Setup-CUDA.exe`, `KineT-rex-v1.0.1-Setup-Legacy.exe`, and `KineT-rex-v1.0.0-Setup-CPU.exe`).
-- Download verified installers and SHA-256 checksums from [GitHub Releases](https://github.com/Blaze-Workshop/KineT-rex/releases).
+- The native x86_64 CPU (`AVX2 / AVX-512`) and NVIDIA CUDA inference runtime, hardware planner, and out-of-core `.ktpack` packing format are closed-source binaries bundled inside the free standalone Windows installers (`KineT-rex-v1.0.2-Setup-CUDA.exe`, `KineT-rex-v1.0.2-Setup-Legacy.exe`, and `KineT-rex-v1.0.1-Setup-CPU.exe`).
+- Download verified installers, SHA-256 checksums, and VirusTotal report links from [GitHub Releases](https://github.com/Blaze-Workshop/KineT-rex/releases/tag/v1.0.2).
+
+### Latest Release (`v1.0.2` CUDA & Legacy Beta · `v1.0.1` CPU-Only)
+
+| Edition | Installer | Size | SHA-256 | VirusTotal |
+| --- | --- | --- | --- | --- |
+| **CUDA (13.5)** | `KineT-rex-v1.0.2-Setup-CUDA.exe` | `559.38 MiB` (`586,551,972` B) | `af2d343e90d7c99f0520bc81cb1833be2bce3de9fae77119cea88067b8638966` | [Report](https://www.virustotal.com/gui/file/af2d343e90d7c99f0520bc81cb1833be2bce3de9fae77119cea88067b8638966) |
+| **Legacy Beta (CUDA 12.8)** | `KineT-rex-v1.0.2-Setup-Legacy.exe` | `527.97 MiB` (`553,613,080` B) | `6d61a742b5e246c4134e308559d69efe7155dc55f89317d1db25425de57eebe6` | [Report](https://www.virustotal.com/gui/file/6d61a742b5e246c4134e308559d69efe7155dc55f89317d1db25425de57eebe6) |
+| **CPU-Only** | `KineT-rex-v1.0.1-Setup-CPU.exe` | `48.77 MiB` (`51,138,232` B) | `2d83d19f01631ba00429a7e6a9a338d84f461e041d88562addeb8b8011c665b2` | [Report](https://www.virustotal.com/gui/file/2d83d19f01631ba00429a7e6a9a338d84f461e041d88562addeb8b8011c665b2) |
 
 ## Running the Standalone Test Suite
 
