@@ -1,4 +1,4 @@
-# KineT-rex CLI Reference (v1.0.0)
+# KineT-rex CLI Reference
 
 Complete guide to every outer `kinetrex` command on Windows (Tier 2 CUDA Hybrid and Tier 1 CPU-only).
 
